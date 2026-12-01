@@ -1,0 +1,15 @@
+
+services:
+  noticer-core:
+    mem_limit: 300m
+    memswap_limit: 600m
+    cpus: 1.0
+  noticer-wechat-bridge:
+    mem_limit: 1152m
+    memswap_limit: 2304m
+    cpus: 1.5
+    environment:
+      XVFB_SCREEN: 1024x768x16
+  caddy:
+    mem_limit: 96m
+    memswap_limit: 192m

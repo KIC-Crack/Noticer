@@ -1,0 +1,68 @@
+
+services:
+  noticer-core:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    user: "${NOTICER_UID:-1000}:${NOTICER_GID:-1000}"
+    env_file: ./.env
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////data/noticer.db
+      MEDIA_CACHE_DIR: /data/media_cache
+      BACKUP_DIR: /data/backups
+      MUSE_OUTBOX_DIR: /data/muse_outbox
+      WECHAT_BRIDGE_URL: http://noticer-wechat-bridge:8090
+      NOTICER_TRUST_PROXY: "true"
+    ports:
+      - "127.0.0.1:${NOTICER_LOCAL_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data/core:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks: [public-proxy, noticer-net]
+
+  noticer-wechat-bridge:
+    build:
+      context: ../bridges/wechat-linux
+      target: bridge
+    restart: unless-stopped
+    user: "${NOTICER_UID:-1000}:${NOTICER_GID:-1000}"
+    environment:
+      NOTICER_CORE_URL: http://noticer-core:8000
+      NOTICER_ADAPTER_TOKEN: "${NOTICER_ADAPTER_TOKEN:?run scripts/init-secrets.sh}"
+      NOTICER_BRIDGE_SECRET: "${NOTICER_BRIDGE_SECRET:?run scripts/init-secrets.sh}"
+      BRIDGE_STATE_DIR: /data
+      WECHAT_SOURCE_DB: "${WECHAT_SOURCE_DB:-/source/noticer-source.db}"
+      WECHAT_IMAGE_ROOT: /source/images
+      WECHAT_SQLCIPHER_KEY_FILE: "${WECHAT_SQLCIPHER_KEY_FILE:-}"
+      WECHAT_SELF_ID: "${WECHAT_SELF_ID:-}"
+    volumes:
+      - ./data/wechat/bridge_state:/data
+      - "${WECHAT_SOURCE_DIR:-./data/wechat/source}:/source:ro"
+    networks: [noticer-net]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      NOTICER_DOMAIN: "${NOTICER_DOMAIN:?set the public domain in .env}"
+    ports:
+      - "${NOTICER_HTTP_PORT:-80}:80"
+      - "${NOTICER_HTTPS_PORT:-443}:443"
+      - "${NOTICER_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy/data:/data
+      - ./data/caddy/config:/config
+    networks: [public-proxy]
+
+networks:
+  public-proxy:
+  noticer-net:

@@ -1,0 +1,19 @@
+{$NOTICER_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	}
+
+	@blocked path /internal /internal/* /api/v1/agent /api/v1/agent/* /docs /docs/* /redoc /redoc/* /openapi.json
+	respond @blocked "Forbidden" 403
+
+	reverse_proxy noticer-core:8000 {
+		header_up X-Real-IP {remote_host}
+	}
+}

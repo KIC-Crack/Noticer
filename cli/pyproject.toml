@@ -1,0 +1,16 @@
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "noticer-cli"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.28,<1", "python-dotenv>=1.0,<2", "tzdata>=2025.1"]
+
+[project.scripts]
+noticer-cli = "noticer_cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["noticer_cli*"]

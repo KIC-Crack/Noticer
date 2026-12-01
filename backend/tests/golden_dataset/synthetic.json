@@ -1,0 +1,738 @@
+[
+  {
+    "kind": "split",
+    "channel": "机器学习课程群",
+    "messages": [
+      "请各位同学提交课程实验报告。",
+      "本周五晚上 8 点前。",
+      "请统一上传到课程平台。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "1-split"
+  },
+  {
+    "kind": "confirm_time",
+    "channel": "机器学习课程群",
+    "messages": [
+      "各位今天要提交课程实验报告。",
+      "老师，请问是今晚十二点前吗？",
+      "对，今天内在课程平台提交。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-01T23:59:00+08:00",
+    "id": "1-confirm_time"
+  },
+  {
+    "kind": "duplicate",
+    "channel": "其他通知群 1",
+    "messages": [
+      "转发：本周五 20:00 前提交课程实验报告到课程平台。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J00K",
+      "title": "提交课程实验报告",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "merge_source",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "1-duplicate"
+  },
+  {
+    "kind": "reschedule",
+    "channel": "机器学习课程群",
+    "messages": [
+      "更新：课程实验报告截止时间由本周五延至本周日 20:00，提交方式不变。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J00K",
+      "title": "提交课程实验报告",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "update",
+    "due_at": "2026-12-06T20:00:00+08:00",
+    "id": "1-reschedule"
+  },
+  {
+    "kind": "cancel",
+    "channel": "机器学习课程群",
+    "messages": [
+      "课程实验报告的提交通知已撤销，本周无需提交。已提交的同学无需处理。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J00K",
+      "title": "提交课程实验报告",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "cancel",
+    "id": "1-cancel"
+  },
+  {
+    "kind": "noise",
+    "channel": "机器学习课程群",
+    "messages": [
+      "去年的课程实验报告我们早就交完了，看旧截图有点怀念。",
+      "哈哈哈。",
+      "收到，谢谢。"
+    ],
+    "expect": "ignore",
+    "id": "1-noise"
+  },
+  {
+    "kind": "attachment",
+    "channel": "机器学习课程群",
+    "messages": [
+      "请于 12 月 8 日前提交课程实验报告。",
+      "[文件附件-需手动查看: 课程实验报告模板.pdf]，按附件中的格式填写。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-08T23:59:00+08:00",
+    "due_precision": "exact_date",
+    "requires_manual_check": true,
+    "id": "1-attachment"
+  },
+  {
+    "kind": "split",
+    "channel": "研究生通知群",
+    "messages": [
+      "请各位同学提交奖学金申请材料。",
+      "本周五晚上 8 点前。",
+      "请统一上传到学院服务平台。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "2-split"
+  },
+  {
+    "kind": "confirm_time",
+    "channel": "研究生通知群",
+    "messages": [
+      "各位今天要提交奖学金申请材料。",
+      "老师，请问是今晚十二点前吗？",
+      "对，今天内在学院服务平台提交。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-01T23:59:00+08:00",
+    "id": "2-confirm_time"
+  },
+  {
+    "kind": "duplicate",
+    "channel": "其他通知群 2",
+    "messages": [
+      "转发：本周五 20:00 前提交奖学金申请材料到学院服务平台。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J01K",
+      "title": "提交奖学金申请材料",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "merge_source",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "2-duplicate"
+  },
+  {
+    "kind": "reschedule",
+    "channel": "研究生通知群",
+    "messages": [
+      "更新：奖学金申请材料截止时间由本周五延至本周日 20:00，提交方式不变。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J01K",
+      "title": "提交奖学金申请材料",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "update",
+    "due_at": "2026-12-06T20:00:00+08:00",
+    "id": "2-reschedule"
+  },
+  {
+    "kind": "cancel",
+    "channel": "研究生通知群",
+    "messages": [
+      "奖学金申请材料的提交通知已撤销，本周无需提交。已提交的同学无需处理。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J01K",
+      "title": "提交奖学金申请材料",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "cancel",
+    "id": "2-cancel"
+  },
+  {
+    "kind": "noise",
+    "channel": "研究生通知群",
+    "messages": [
+      "去年的奖学金申请材料我们早就交完了，看旧截图有点怀念。",
+      "哈哈哈。",
+      "收到，谢谢。"
+    ],
+    "expect": "ignore",
+    "id": "2-noise"
+  },
+  {
+    "kind": "attachment",
+    "channel": "研究生通知群",
+    "messages": [
+      "请于 12 月 8 日前提交奖学金申请材料。",
+      "[文件附件-需手动查看: 奖学金申请材料模板.pdf]，按附件中的格式填写。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-08T23:59:00+08:00",
+    "due_precision": "exact_date",
+    "requires_manual_check": true,
+    "id": "2-attachment"
+  },
+  {
+    "kind": "split",
+    "channel": "毕业设计群",
+    "messages": [
+      "请各位同学提交答辩演示文稿。",
+      "本周五晚上 8 点前。",
+      "请统一上传到共享文件夹。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "3-split"
+  },
+  {
+    "kind": "confirm_time",
+    "channel": "毕业设计群",
+    "messages": [
+      "各位今天要提交答辩演示文稿。",
+      "老师，请问是今晚十二点前吗？",
+      "对，今天内在共享文件夹提交。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-01T23:59:00+08:00",
+    "id": "3-confirm_time"
+  },
+  {
+    "kind": "duplicate",
+    "channel": "其他通知群 3",
+    "messages": [
+      "转发：本周五 20:00 前提交答辩演示文稿到共享文件夹。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J02K",
+      "title": "提交答辩演示文稿",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "merge_source",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "3-duplicate"
+  },
+  {
+    "kind": "reschedule",
+    "channel": "毕业设计群",
+    "messages": [
+      "更新：答辩演示文稿截止时间由本周五延至本周日 20:00，提交方式不变。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J02K",
+      "title": "提交答辩演示文稿",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "update",
+    "due_at": "2026-12-06T20:00:00+08:00",
+    "id": "3-reschedule"
+  },
+  {
+    "kind": "cancel",
+    "channel": "毕业设计群",
+    "messages": [
+      "答辩演示文稿的提交通知已撤销，本周无需提交。已提交的同学无需处理。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J02K",
+      "title": "提交答辩演示文稿",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "cancel",
+    "id": "3-cancel"
+  },
+  {
+    "kind": "noise",
+    "channel": "毕业设计群",
+    "messages": [
+      "去年的答辩演示文稿我们早就交完了，看旧截图有点怀念。",
+      "哈哈哈。",
+      "收到，谢谢。"
+    ],
+    "expect": "ignore",
+    "id": "3-noise"
+  },
+  {
+    "kind": "attachment",
+    "channel": "毕业设计群",
+    "messages": [
+      "请于 12 月 8 日前提交答辩演示文稿。",
+      "[文件附件-需手动查看: 答辩演示文稿模板.pdf]，按附件中的格式填写。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-08T23:59:00+08:00",
+    "due_precision": "exact_date",
+    "requires_manual_check": true,
+    "id": "3-attachment"
+  },
+  {
+    "kind": "split",
+    "channel": "社团工作群",
+    "messages": [
+      "请各位同学提交社团招新报名表。",
+      "本周五晚上 8 点前。",
+      "请统一上传到招新系统。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "4-split"
+  },
+  {
+    "kind": "confirm_time",
+    "channel": "社团工作群",
+    "messages": [
+      "各位今天要提交社团招新报名表。",
+      "老师，请问是今晚十二点前吗？",
+      "对，今天内在招新系统提交。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-01T23:59:00+08:00",
+    "id": "4-confirm_time"
+  },
+  {
+    "kind": "duplicate",
+    "channel": "其他通知群 4",
+    "messages": [
+      "转发：本周五 20:00 前提交社团招新报名表到招新系统。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J03K",
+      "title": "提交社团招新报名表",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "merge_source",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "4-duplicate"
+  },
+  {
+    "kind": "reschedule",
+    "channel": "社团工作群",
+    "messages": [
+      "更新：社团招新报名表截止时间由本周五延至本周日 20:00，提交方式不变。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J03K",
+      "title": "提交社团招新报名表",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "update",
+    "due_at": "2026-12-06T20:00:00+08:00",
+    "id": "4-reschedule"
+  },
+  {
+    "kind": "cancel",
+    "channel": "社团工作群",
+    "messages": [
+      "社团招新报名表的提交通知已撤销，本周无需提交。已提交的同学无需处理。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J03K",
+      "title": "提交社团招新报名表",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "cancel",
+    "id": "4-cancel"
+  },
+  {
+    "kind": "noise",
+    "channel": "社团工作群",
+    "messages": [
+      "去年的社团招新报名表我们早就交完了，看旧截图有点怀念。",
+      "哈哈哈。",
+      "收到，谢谢。"
+    ],
+    "expect": "ignore",
+    "id": "4-noise"
+  },
+  {
+    "kind": "attachment",
+    "channel": "社团工作群",
+    "messages": [
+      "请于 12 月 8 日前提交社团招新报名表。",
+      "[文件附件-需手动查看: 社团招新报名表模板.pdf]，按附件中的格式填写。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-08T23:59:00+08:00",
+    "due_precision": "exact_date",
+    "requires_manual_check": true,
+    "id": "4-attachment"
+  },
+  {
+    "kind": "split",
+    "channel": "实习交流通知群",
+    "messages": [
+      "请各位同学提交实习登记表。",
+      "本周五晚上 8 点前。",
+      "请统一上传到人事门户。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "5-split"
+  },
+  {
+    "kind": "confirm_time",
+    "channel": "实习交流通知群",
+    "messages": [
+      "各位今天要提交实习登记表。",
+      "老师，请问是今晚十二点前吗？",
+      "对，今天内在人事门户提交。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-01T23:59:00+08:00",
+    "id": "5-confirm_time"
+  },
+  {
+    "kind": "duplicate",
+    "channel": "其他通知群 5",
+    "messages": [
+      "转发：本周五 20:00 前提交实习登记表到人事门户。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J04K",
+      "title": "提交实习登记表",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "merge_source",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "5-duplicate"
+  },
+  {
+    "kind": "reschedule",
+    "channel": "实习交流通知群",
+    "messages": [
+      "更新：实习登记表截止时间由本周五延至本周日 20:00，提交方式不变。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J04K",
+      "title": "提交实习登记表",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "update",
+    "due_at": "2026-12-06T20:00:00+08:00",
+    "id": "5-reschedule"
+  },
+  {
+    "kind": "cancel",
+    "channel": "实习交流通知群",
+    "messages": [
+      "实习登记表的提交通知已撤销，本周无需提交。已提交的同学无需处理。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J04K",
+      "title": "提交实习登记表",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "cancel",
+    "id": "5-cancel"
+  },
+  {
+    "kind": "noise",
+    "channel": "实习交流通知群",
+    "messages": [
+      "去年的实习登记表我们早就交完了，看旧截图有点怀念。",
+      "哈哈哈。",
+      "收到，谢谢。"
+    ],
+    "expect": "ignore",
+    "id": "5-noise"
+  },
+  {
+    "kind": "attachment",
+    "channel": "实习交流通知群",
+    "messages": [
+      "请于 12 月 8 日前提交实习登记表。",
+      "[文件附件-需手动查看: 实习登记表模板.pdf]，按附件中的格式填写。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-08T23:59:00+08:00",
+    "due_precision": "exact_date",
+    "requires_manual_check": true,
+    "id": "5-attachment"
+  },
+  {
+    "kind": "split",
+    "channel": "产品项目群",
+    "messages": [
+      "请各位同学提交项目验收材料。",
+      "本周五晚上 8 点前。",
+      "请统一上传到项目协作平台。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "6-split"
+  },
+  {
+    "kind": "confirm_time",
+    "channel": "产品项目群",
+    "messages": [
+      "各位今天要提交项目验收材料。",
+      "老师，请问是今晚十二点前吗？",
+      "对，今天内在项目协作平台提交。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-01T23:59:00+08:00",
+    "id": "6-confirm_time"
+  },
+  {
+    "kind": "duplicate",
+    "channel": "其他通知群 6",
+    "messages": [
+      "转发：本周五 20:00 前提交项目验收材料到项目协作平台。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J05K",
+      "title": "提交项目验收材料",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "merge_source",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "6-duplicate"
+  },
+  {
+    "kind": "reschedule",
+    "channel": "产品项目群",
+    "messages": [
+      "更新：项目验收材料截止时间由本周五延至本周日 20:00，提交方式不变。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J05K",
+      "title": "提交项目验收材料",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "update",
+    "due_at": "2026-12-06T20:00:00+08:00",
+    "id": "6-reschedule"
+  },
+  {
+    "kind": "cancel",
+    "channel": "产品项目群",
+    "messages": [
+      "项目验收材料的提交通知已撤销，本周无需提交。已提交的同学无需处理。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J05K",
+      "title": "提交项目验收材料",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "cancel",
+    "id": "6-cancel"
+  },
+  {
+    "kind": "noise",
+    "channel": "产品项目群",
+    "messages": [
+      "去年的项目验收材料我们早就交完了，看旧截图有点怀念。",
+      "哈哈哈。",
+      "收到，谢谢。"
+    ],
+    "expect": "ignore",
+    "id": "6-noise"
+  },
+  {
+    "kind": "attachment",
+    "channel": "产品项目群",
+    "messages": [
+      "请于 12 月 8 日前提交项目验收材料。",
+      "[文件附件-需手动查看: 项目验收材料模板.pdf]，按附件中的格式填写。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-08T23:59:00+08:00",
+    "due_precision": "exact_date",
+    "requires_manual_check": true,
+    "id": "6-attachment"
+  },
+  {
+    "kind": "split",
+    "channel": "实验室安全群",
+    "messages": [
+      "请各位同学提交安全培训测验。",
+      "本周五晚上 8 点前。",
+      "请统一上传到培训系统。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "7-split"
+  },
+  {
+    "kind": "confirm_time",
+    "channel": "实验室安全群",
+    "messages": [
+      "各位今天要提交安全培训测验。",
+      "老师，请问是今晚十二点前吗？",
+      "对，今天内在培训系统提交。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-01T23:59:00+08:00",
+    "id": "7-confirm_time"
+  },
+  {
+    "kind": "duplicate",
+    "channel": "其他通知群 7",
+    "messages": [
+      "转发：本周五 20:00 前提交安全培训测验到培训系统。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J06K",
+      "title": "提交安全培训测验",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "merge_source",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "7-duplicate"
+  },
+  {
+    "kind": "reschedule",
+    "channel": "实验室安全群",
+    "messages": [
+      "更新：安全培训测验截止时间由本周五延至本周日 20:00，提交方式不变。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J06K",
+      "title": "提交安全培训测验",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "update",
+    "due_at": "2026-12-06T20:00:00+08:00",
+    "id": "7-reschedule"
+  },
+  {
+    "kind": "cancel",
+    "channel": "实验室安全群",
+    "messages": [
+      "安全培训测验的提交通知已撤销，本周无需提交。已提交的同学无需处理。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J06K",
+      "title": "提交安全培训测验",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "cancel",
+    "id": "7-cancel"
+  },
+  {
+    "kind": "noise",
+    "channel": "实验室安全群",
+    "messages": [
+      "去年的安全培训测验我们早就交完了，看旧截图有点怀念。",
+      "哈哈哈。",
+      "收到，谢谢。"
+    ],
+    "expect": "ignore",
+    "id": "7-noise"
+  },
+  {
+    "kind": "attachment",
+    "channel": "实验室安全群",
+    "messages": [
+      "请于 12 月 8 日前提交安全培训测验。",
+      "[文件附件-需手动查看: 安全培训测验模板.pdf]，按附件中的格式填写。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-08T23:59:00+08:00",
+    "due_precision": "exact_date",
+    "requires_manual_check": true,
+    "id": "7-attachment"
+  },
+  {
+    "kind": "split",
+    "channel": "会议筹备群",
+    "messages": [
+      "请各位同学提交会议住宿登记。",
+      "本周五晚上 8 点前。",
+      "请统一上传到会务平台。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "8-split"
+  },
+  {
+    "kind": "confirm_time",
+    "channel": "会议筹备群",
+    "messages": [
+      "各位今天要提交会议住宿登记。",
+      "老师，请问是今晚十二点前吗？",
+      "对，今天内在会务平台提交。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-01T23:59:00+08:00",
+    "id": "8-confirm_time"
+  },
+  {
+    "kind": "duplicate",
+    "channel": "其他通知群 8",
+    "messages": [
+      "转发：本周五 20:00 前提交会议住宿登记到会务平台。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J07K",
+      "title": "提交会议住宿登记",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "merge_source",
+    "due_at": "2026-12-04T20:00:00+08:00",
+    "id": "8-duplicate"
+  },
+  {
+    "kind": "reschedule",
+    "channel": "会议筹备群",
+    "messages": [
+      "更新：会议住宿登记截止时间由本周五延至本周日 20:00，提交方式不变。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J07K",
+      "title": "提交会议住宿登记",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "update",
+    "due_at": "2026-12-06T20:00:00+08:00",
+    "id": "8-reschedule"
+  },
+  {
+    "kind": "cancel",
+    "channel": "会议筹备群",
+    "messages": [
+      "会议住宿登记的提交通知已撤销，本周无需提交。已提交的同学无需处理。"
+    ],
+    "active": {
+      "id": "01JCX9A2B3C4D5E6F7G8H9J07K",
+      "title": "提交会议住宿登记",
+      "due_at": "2026-12-04T20:00:00+08:00"
+    },
+    "expect": "cancel",
+    "id": "8-cancel"
+  },
+  {
+    "kind": "noise",
+    "channel": "会议筹备群",
+    "messages": [
+      "去年的会议住宿登记我们早就交完了，看旧截图有点怀念。",
+      "哈哈哈。",
+      "收到，谢谢。"
+    ],
+    "expect": "ignore",
+    "id": "8-noise"
+  },
+  {
+    "kind": "attachment",
+    "channel": "会议筹备群",
+    "messages": [
+      "请于 12 月 8 日前提交会议住宿登记。",
+      "[文件附件-需手动查看: 会议住宿登记模板.pdf]，按附件中的格式填写。"
+    ],
+    "expect": "create",
+    "due_at": "2026-12-08T23:59:00+08:00",
+    "due_precision": "exact_date",
+    "requires_manual_check": true,
+    "id": "8-attachment"
+  }
+]
