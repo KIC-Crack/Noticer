@@ -1,0 +1,15 @@
+[Unit]
+Description=Noticer Muse webhook and file receiver
+After=network-online.target
+
+[Service]
+User=noticer
+WorkingDirectory=/opt/noticer/muse
+EnvironmentFile=/opt/noticer/.env
+ExecStart=/opt/noticer/.venv-core/bin/python /opt/noticer/muse/webhook_bridge_example.py
+Restart=always
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

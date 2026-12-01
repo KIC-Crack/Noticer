@@ -16,6 +16,8 @@
 | 06 | [Linux Docker 部署、安全加固与运维手册](./06-linux-deployment-and-ops.md) | `docker-compose.yml` 生产编排、Caddy HTTPS 与 `noVNC` 零裸奔加固、主机硬件自检脚本、2GB 低配 Swap/cgroups 调优、备份恢复、健康巡检与故障排查 SOP | 运维 / 部署人员 / Muse |
 | 07 | [Muse 专属对接与自动化执行文档](./07-muse-integration-runbook.md) | **专为远程主机 Muse Agent 编写的机器可执行 Runbook**：环境探测、Noticer 部署与验收、Outbound Push Webhook → iLink/ClawBot 推送桥接（严格规避 `getupdates` 独占锁）、微信双向查/改/审待办 Skill/工具契约 | **远程主机 Muse Agent** / 运维 |
 | 08 | [仓库目录规范、开发里程碑与验收清单](./08-implementation-roadmap.md) | Monorepo 工程目录结构、6 个可落地开发阶段（M0–M5）、单元测试/集成测试/黄金数据集评估策略、First Branch 上线验收清单 | 开发者 / 项目管理 |
+| 09 | [v0.1 代码审计缺口与整改实施方案](./09-v0.1-gap-remediation-plan.md) | 基于 v0.1 源码实测的 P0/P1/P2 缺口清单（Linux 微信 4.x WCDB 多库/密钥/图片解密、脚本 Shebang、无域名远程访问、Muse 推送超时降级与体验优化）及 3 批次落地计划 | 开发者 / 运维 |
+| 10 | [无 Docker 原生部署与无公网 IP/域名远程访问实施方案](./10-non-docker-and-nat-traversal-spec.md) | 针对 Muse 远程主机无法运行 Docker 且无公网 IP/域名的完整替代架构：单进程双端口零 Caddy 硬隔离、用户态 `supervisord`/`systemd --user` 原生部署、Tailscale(含无 root 用户态)/Cloudflare/国内穿透方案、以及微信采集器本机原生 vs 分离节点双模式 | 开发者 / 运维 / **Muse Agent** |
 
 ---
 

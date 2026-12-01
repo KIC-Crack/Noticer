@@ -32,7 +32,7 @@ class UTCTime(TypeDecorator):
         return datetime.fromisoformat(value) if value else None
 
 
-def make_engine(url: str):
+def make_engine(url: str, cache_size_kb: int = 16000):
     parsed = make_url(url)
     if parsed.get_backend_name() == "sqlite" and parsed.database not in (None, ":memory:"):
         Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
@@ -49,7 +49,7 @@ def make_engine(url: str):
                     "synchronous=NORMAL",
                     "foreign_keys=ON",
                     "temp_store=MEMORY",
-                    "cache_size=-16000",
+                    f"cache_size=-{cache_size_kb}",
                 ):
                     with_cursor.execute(f"PRAGMA {pragma}")
             finally:

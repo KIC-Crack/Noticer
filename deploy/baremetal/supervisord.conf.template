@@ -1,0 +1,60 @@
+[supervisord]
+nodaemon=false
+logfile=%(ENV_NOTICER_HOME)s/logs/supervisord.log
+logfile_maxbytes=10MB
+logfile_backups=3
+pidfile=%(ENV_NOTICER_HOME)s/run/supervisord.pid
+childlogdir=%(ENV_NOTICER_HOME)s/logs
+umask=077
+
+[unix_http_server]
+file=%(ENV_NOTICER_HOME)s/run/supervisor.sock
+chmod=0700
+
+[supervisorctl]
+serverurl=unix://%(ENV_NOTICER_HOME)s/run/supervisor.sock
+
+[rpcinterface:supervisor]
+supervisor.rpcinterface_factory = supervisor.rpcinterface:make_main_rpcinterface
+
+[program:noticer-core]
+command="%(ENV_NOTICER_HOME)s/bin/run-native.sh" core
+autostart=true
+autorestart=true
+stopasgroup=true
+stopwaitsecs=20
+stdout_logfile=%(ENV_NOTICER_HOME)s/logs/core.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+redirect_stderr=true
+
+[program:noticer-muse-bridge]
+command="%(ENV_NOTICER_HOME)s/bin/run-native.sh" muse
+autostart=true
+autorestart=true
+stopasgroup=true
+stdout_logfile=%(ENV_NOTICER_HOME)s/logs/muse-bridge.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+redirect_stderr=true
+
+[program:noticer-wechat-bridge]
+command="%(ENV_NOTICER_HOME)s/bin/run-native.sh" wechat
+; The desktop supervisor owns the wechat-novnc group, with both members set to autostart=false.
+autostart=false
+autorestart=true
+stopasgroup=true
+stdout_logfile=%(ENV_NOTICER_HOME)s/logs/wechat-bridge.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+redirect_stderr=true
+
+[program:noticer-tailscale]
+command="%(ENV_NOTICER_HOME)s/bin/run-native.sh" tailscaled
+autostart=false
+autorestart=true
+stopasgroup=true
+stdout_logfile=%(ENV_NOTICER_HOME)s/logs/tailscaled.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+redirect_stderr=true

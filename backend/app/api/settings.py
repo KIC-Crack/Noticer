@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 
 from app.api.auth import web_only
 from app.api.common import DB, APIError, Page, PageSize, paginate
-from app.db.models import LLMCallLog, NotificationLog, NotificationRule
+from app.db.models import LLMCallLog, NotificationLog, NotificationRule, RawMessage
 from app.db.session import new_id, now, write_transaction
 from app.schemas import NotifyChannel
 from app.services.configuration import RuntimeConfig, load_config, public_config, save_config
@@ -181,4 +181,38 @@ async def llm_logs(
 async def notification_logs(db: DB, page: Page = 1, page_size: PageSize = 20):
     return await paginate(
         db, select(NotificationLog).order_by(NotificationLog.created_at.desc()), page, page_size
+    )
+
+
+@router.get("/logs/messages")
+async def message_logs(
+    db: DB,
+    channel_id: Annotated[str | None, Query(max_length=26)] = None,
+    process_status: Literal["received", "filtered_out", "queued_batch", "processed", "failed"] | None = None,
+    filter_reason: Annotated[str | None, Query(max_length=128)] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 50,
+):
+    statement = select(RawMessage).where(RawMessage.expires_at > now(), RawMessage.process_status != "purged")
+    if channel_id:
+        statement = statement.where(RawMessage.channel_id == channel_id)
+    if process_status:
+        statement = statement.where(RawMessage.process_status == process_status)
+    if filter_reason:
+        statement = statement.where(RawMessage.filter_reason == filter_reason)
+
+    def entry(row):
+        excerpt = row.content_text or row.quote_excerpt or row.card_title or row.vision_text or ""
+        return {
+            "id": row.id,
+            "channel_id": row.channel_id,
+            "received_at": row.received_at,
+            "sender_name": row.sender_name,
+            "msg_type": row.msg_type,
+            "process_status": row.process_status,
+            "filter_reason": row.filter_reason,
+            "excerpt": excerpt[:200],
+        }
+
+    return await paginate(
+        db, statement.order_by(RawMessage.received_at.desc(), RawMessage.id.desc()), 1, limit, entry
     )

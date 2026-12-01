@@ -4,10 +4,11 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import AwareDatetime
+from sqlalchemy import select
 
 from app.api.auth import web_only
 from app.api.common import DB, APIError, Page, PageSize, paginate
-from app.db.models import RawMessage
+from app.db.models import RawMessage, Todo
 from app.db.session import now, write_transaction
 from app.schemas import Confirm, Dismiss, Priority, TodoCreate, TodoPatch
 from app.services import todos as service
@@ -38,7 +39,15 @@ async def listing(
     statement = service.query_todos(
         status, priority, category, due_before, due_after, requires_manual_check, q, sort
     )
-    return await paginate(db, statement, page, page_size, service.todo_dict)
+    result = await paginate(db, statement, page, page_size, service.todo_dict)
+    await service.attach_excerpts(db, result["items"])
+    return result
+
+
+@router.get("/todos/categories")
+async def categories(db: DB):
+    values = await db.scalars(select(Todo.category).distinct().order_by(Todo.category))
+    return {"items": values.all()}
 
 
 @router.post("/todos", status_code=201)

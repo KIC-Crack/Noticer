@@ -1,4 +1,3 @@
-
 services:
   noticer-core:
     mem_limit: 300m

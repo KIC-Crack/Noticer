@@ -5,6 +5,7 @@ import { ref, watch } from 'vue'
 
 import { api, message, query } from '../api/client'
 import type { Channel, FilterRules, Page, Platform } from '../api/types'
+import ChannelMessageLog from '../components/ChannelMessageLog.vue'
 import Drawer from '../components/Drawer.vue'
 import { useWorkspace } from '../stores/workspace'
 
@@ -147,5 +148,10 @@ async function save() {
       <div v-if="saveError" class="error" role="alert">{{ saveError }}</div>
       <button class="button primary" :disabled="saving">{{ saving ? '正在保存…' : '保存规则' }}</button>
     </form>
+    <div class="message-log-drawer"><ChannelMessageLog :channel-id="editing.id" /></div>
   </Drawer>
 </template>
+
+<style scoped>
+.message-log-drawer { padding: 0 21px 24px; }
+</style>

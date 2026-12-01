@@ -7,7 +7,7 @@ from app.api.channels import adapter_info
 from app.api.common import DB, APIError
 from app.api.settings import TestNotification, run_test_notification
 from app.api.todos import transition
-from app.db.models import Adapter, Todo, TodoRevision
+from app.db.models import Adapter, TodoRevision
 from app.db.security import bearer, digest, matches
 from app.db.session import write_transaction
 from app.schemas import Confirm, Dismiss, TodoCreate
@@ -53,12 +53,11 @@ async def listing(
         "requires_manual_check",
         "manual_check_reason",
     )
+    ids = await todos.short_ids(db, (todo.id for todo in rows))
     items = []
     for todo in rows:
         item = {key: value for key, value in todos.todo_dict(todo).items() if key in fields}
-        count = await db.scalar(select(func.count(Todo.id)).where(Todo.id.startswith(item["short_id"])))
-        if count > 1:
-            item["short_id"] = todo.id
+        item["short_id"] = ids[todo.id]
         item["due_local"] = todo.due_at.astimezone(tz).strftime("%Y-%m-%d %H:%M") if todo.due_at else None
         items.append(item)
     return {"items": items}
@@ -67,7 +66,8 @@ async def listing(
 @router.post("/todos", status_code=201)
 async def create(payload: TodoCreate, db: DB):
     async with write_transaction(db):
-        return todos.todo_dict(await todos.create(db, "muse_agent", todos.fields(payload)))
+        todo = await todos.create(db, "muse_agent", todos.fields(payload))
+        return {**todos.todo_dict(todo), "short_id": (await todos.short_ids(db, [todo.id]))[todo.id]}
 
 
 @router.post("/todos/{todo_id}/complete")

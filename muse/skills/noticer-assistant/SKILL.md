@@ -1,4 +1,3 @@
-
 ---
 name: noticer-assistant
 description: 当主人查询截止待办、搜索待办、勾选完成、审核收件箱、手动新增待办或询问微信采集状态时，通过同主机的 noticer-cli 操作。

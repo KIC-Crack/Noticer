@@ -1,7 +1,7 @@
-
 services:
   noticer-wechat-bridge:
     platform: linux/amd64
+    shm_size: 256m
     build:
       target: wechat-desktop
       args:
@@ -9,6 +9,8 @@ services:
         WECHAT_DEB_SHA256: "${WECHAT_DEB_SHA256:?provide the SHA-256 of the official .deb}"
     environment:
       WECHAT_DESKTOP_ENABLED: "true"
+      WECHAT_SOURCE_MODE: "${WECHAT_DESKTOP_SOURCE_MODE:-wechat4}"
+      WECHAT_DATA_ROOT: /data/desktop/xwechat_files
       NOVNC_PASSWORD: "${NOVNC_PASSWORD:?run scripts/init-secrets.sh}"
     ports:
       - "127.0.0.1:16080:6080"

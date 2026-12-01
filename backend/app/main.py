@@ -2,6 +2,7 @@ import asyncio
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
+from posixpath import normpath
 
 import httpx
 from alembic.config import Config
@@ -92,7 +93,7 @@ def create_app(config: Settings | None = None, transport=None, pull_registry: Pu
     @asynccontextmanager
     async def lifespan(application):
         runtime = config or Settings()
-        engine = make_engine(runtime.database_url)
+        engine = make_engine(runtime.database_url, runtime.sqlite_cache_size_kb)
         state = application.state
         try:
             if engine.url.database == ":memory:":
@@ -120,14 +121,55 @@ def create_app(config: Settings | None = None, transport=None, pull_registry: Pu
         finally:
             await engine.dispose()
 
+    return build_app("local", lifespan=lifespan)
+
+
+def create_public_app(shared_state):
+    return build_app("public", shared_state=shared_state)
+
+
+def create_ingest_app(shared_state):
+    return build_app("ingest", shared_state=shared_state)
+
+
+FORWARDING_HEADERS = ("x-forwarded-for", "cf-connecting-ip", "tailscale-user-login", "forwarded")
+
+
+def under(path, prefix):
+    return path == prefix or path.startswith(prefix + "/")
+
+
+def blocked_request(scope, surface, headers):
+    path = scope["path"]
+    normalized = normpath("/" + path.lstrip("/"))
+    private = any(
+        under(candidate, prefix)
+        for candidate in (path, normalized)
+        for prefix in ("/internal", "/api/v1/agent")
+    )
+    if surface == "local":
+        return private and any(header in headers for header in FORWARDING_HEADERS)
+    if surface == "ingest":
+        return not (under(path, "/internal/v1") and under(normalized, "/internal/v1"))
+    return private or any(
+        candidate.startswith(("/docs", "/redoc", "/openapi.json")) for candidate in (path, normalized)
+    )
+
+
+def build_app(surface, lifespan=None, shared_state=None):
     app = FastAPI(
         title="Noticer", version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
     )
+    if shared_state is not None:
+        app.state = shared_state
 
     @app.middleware("http")
     async def request_context(request, call_next):
         request.state.request_id = secrets.token_hex(12)
-        response = await call_next(request)
+        if blocked_request(request.scope, surface, request.headers):
+            response = error(request, 403, "FORBIDDEN_INTERNAL_ROUTE", "此监听端口禁止访问该接口")
+        else:
+            response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         if request.url.path.startswith(("/api/", "/internal/")):
@@ -157,12 +199,19 @@ def create_app(config: Settings | None = None, transport=None, pull_registry: Pu
             response.headers.update(exc.headers)
         return response
 
+    if surface == "ingest":
+        app.include_router(internal_ingest.router)
+        return app
+
     @app.get("/api/v1/health")
     async def health():
         return {"status": "ok", "version": VERSION}
 
-    for module in (auth, channels, todos, settings, ics, agent, internal_ingest):
+    for module in (auth, channels, todos, settings, ics):
         app.include_router(module.router)
+    if surface == "local":
+        app.include_router(agent.router)
+        app.include_router(internal_ingest.router)
 
     @app.get("/{route:path}", include_in_schema=False)
     async def frontend(route: str, request: Request):

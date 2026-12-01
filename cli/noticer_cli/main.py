@@ -11,10 +11,14 @@ from dotenv import dotenv_values
 
 
 def config_file():
-    default = Path("/opt/noticer/.env.agent")
-    if not default.exists():
-        default = Path(__file__).resolve().parents[2] / "deploy" / ".env.agent"
-    return os.environ.get("NOTICER_AGENT_ENV", str(default))
+    if configured := os.environ.get("NOTICER_AGENT_ENV"):
+        return Path(configured).expanduser()
+    candidates = (
+        Path.home() / "noticer" / ".env.agent",
+        Path("/opt/noticer/.env.agent"),
+        Path(__file__).resolve().parents[2] / "deploy" / ".env.agent",
+    )
+    return next((path for path in candidates if path.is_file()), candidates[-1])
 
 
 def due_at(value, timezone):

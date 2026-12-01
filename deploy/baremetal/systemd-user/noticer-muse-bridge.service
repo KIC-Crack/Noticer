@@ -1,0 +1,14 @@
+[Unit]
+Description=Noticer Muse receiver
+After=network-online.target
+
+[Service]
+WorkingDirectory="@NOTICER_HOME@"
+ExecStart="@NOTICER_HOME@/bin/run-native.sh" muse
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=25
+UMask=0077
+
+[Install]
+WantedBy=default.target

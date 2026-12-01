@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from xml.etree.ElementTree import ParseError
 
@@ -29,10 +30,42 @@ def safe_int(data, default=0):
         return default
 
 
+def decoded_text(data):
+    if not isinstance(data, bytes):
+        return data if isinstance(data, str) else ""
+    if data.startswith(b"\x28\xb5\x2f\xfd"):
+        import zstandard
+
+        try:
+            data = zstandard.ZstdDecompressor().decompress(data, max_output_size=250000)
+        except zstandard.ZstdError:
+            return ""
+    return data.decode("utf-8", errors="replace")
+
+
+def image_details(row):
+    message = xml(decoded_text(row["content"]).split(":\n", 1)[-1])
+    image = None
+    if message is not None:
+        image = message if message.tag == "img" else message.find(".//img")
+    identifiers = []
+    if image is not None:
+        for attr in ("md5", "cdnthumbmd5", "filemd5"):
+            candidate = image.get(attr, "")
+            if re.fullmatch(r"[a-fA-F0-9]{32}", candidate):
+                identifiers.extend((candidate.lower(), candidate))
+    identifiers.extend(
+        str(row[key]) for key in ("external_msg_id", "local_id") if row.get(key)
+    )
+    return {
+        "account_dir": row["account_dir"],
+        "identifiers": list(dict.fromkeys(identifiers)),
+        "sent_at": row["sent_at"],
+    }
+
+
 def parse(row, channel, own_id, scope):
-    body = row["content"]
-    if isinstance(body, bytes):
-        body = body.decode("utf-8", errors="replace")
+    body = decoded_text(row["content"])
     body = body or ""
     sender = row["sender_external_id"] or ""
     if channel["channel_type"] == "group":
@@ -60,10 +93,7 @@ def parse(row, channel, own_id, scope):
         local_type,
         "unknown",
     )
-    extra = row["msg_extra"]
-    if isinstance(extra, bytes):
-        extra = extra.decode("utf-8", errors="replace")
-    extra_root = xml(extra)
+    extra_root = xml(decoded_text(row["msg_extra"]))
     mentions = value(extra_root, ".//atuserlist")
     mention_ids = set(mentions.split(","))
     sent = datetime.fromtimestamp(row["sent_at"], UTC)

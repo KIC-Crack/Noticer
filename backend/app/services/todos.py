@@ -1,7 +1,7 @@
 from datetime import datetime, time, timedelta
 
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import case, or_, select
+from sqlalchemy import case, func, or_, select
 
 from app.api.common import APIError
 from app.db.models import RawMessage, Todo, TodoRevision, TodoSource
@@ -27,6 +27,51 @@ def todo_dict(todo):
     data["short_id"] = todo.id[:8]
     data["latest_channel_name"] = todo.primary_channel_name
     return data
+
+
+async def short_ids(db, todo_ids):
+    ids = set(todo_ids)
+    if not ids:
+        return {}
+    prefix = func.substr(Todo.id, 1, 8)
+    count = dict(
+        (
+            await db.execute(
+                select(prefix, func.count())
+                .where(
+                    prefix.in_({identifier[:8] for identifier in ids}),
+                )
+                .group_by(prefix)
+            )
+        ).all()
+    )
+    return {
+        identifier: identifier[:8] if count.get(identifier[:8]) == 1 else identifier for identifier in ids
+    }
+
+
+async def attach_excerpts(db, items):
+    if not items:
+        return
+    # Match the first chronological source in the detail view. Row numbers keep this a single batch query.
+    sources = (
+        select(
+            TodoSource.todo_id,
+            TodoSource.excerpt_snapshot,
+            func.row_number()
+            .over(partition_by=TodoSource.todo_id, order_by=(TodoSource.sent_at, TodoSource.id))
+            .label("rank"),
+        )
+        .where(TodoSource.todo_id.in_([item["id"] for item in items]))
+        .subquery()
+    )
+    excerpts = dict(
+        (
+            await db.execute(select(sources.c.todo_id, sources.c.excerpt_snapshot).where(sources.c.rank == 1))
+        ).all()
+    )
+    for item in items:
+        item["latest_excerpt"] = excerpts.get(item["id"])
 
 
 def query_todos(

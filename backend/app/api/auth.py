@@ -150,9 +150,6 @@ async def rotate_ics(request: Request, response: Response, user: WebUser, db: DB
     token = secrets.token_urlsafe(32)
     async with write_transaction(db):
         user.ics_token_hash = digest(token)
-    domain = request.app.state.settings.noticer_domain
-    origin = (
-        f"https://{domain}" if domain and not domain.startswith(":") else str(request.base_url).rstrip("/")
-    )
+    origin = request.app.state.settings.public_origin(str(request.base_url))
     response.headers["Cache-Control"] = "no-store"
     return {"url": f"{origin}/ics/{token}/todos.ics"}

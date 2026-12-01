@@ -1,7 +1,7 @@
 import asyncio
 import hmac
+import json
 import logging
-import mimetypes
 import os
 import sqlite3
 import subprocess
@@ -10,30 +10,39 @@ from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 import httpx
-from bridge.key_manager import SourceReadError
+from bridge.key_manager import SourceNotReady, SourceReadError, default_root
+from bridge.media_decoder import read_image, wechat_image
 from bridge.outbox import Outbox
-from bridge.parser import parse
+from bridge.parser import image_details, parse
 from bridge.watcher import next_poll, watch
-from bridge.wcdb_reader import ReadOnlySource, SourceSchemaError
+from bridge.wcdb_reader import ReadOnlySource, SourceSchemaError, WeChat4WCDBSource
 from fastapi import FastAPI, Header, HTTPException
 
 logger = logging.getLogger("noticer.bridge")
 PLATFORM = "wechat_linux"
 NOTIFY_BASE = f"/internal/v1/adapters/{PLATFORM}"
-IMAGES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
-MAX_IMAGE = 10 * 1024 * 1024
+WECHAT_IMAGE = "@wechat4:"
 
 
 class Bridge:
     def __init__(self, http):
         self.http = http
-        self.source_path = option_path("WECHAT_SOURCE_DB")
-        self.image_root = option_path("WECHAT_IMAGE_ROOT")
-        self.source = (
-            ReadOnlySource(self.source_path, option_path("WECHAT_SQLCIPHER_KEY_FILE"))
-            if self.source_path
-            else None
+        export_db = option_path("WECHAT_SOURCE_DB")
+        self.mode = os.getenv("WECHAT_SOURCE_MODE") or (
+            "sqlite_export" if export_db else "wechat4"
         )
+        if self.mode not in {"sqlite_export", "wechat4"}:
+            raise ValueError("WECHAT_SOURCE_MODE 须为 sqlite_export 或 wechat4")
+        self.image_root = option_path("WECHAT_IMAGE_ROOT")
+        self.source_path = default_root() if self.mode == "wechat4" else export_db
+        if self.mode == "wechat4":
+            self.source = WeChat4WCDBSource(self.source_path)
+        elif export_db:
+            self.source = ReadOnlySource(
+                export_db, option_path("WECHAT_SQLCIPHER_KEY_FILE")
+            )
+        else:
+            self.source = None
         self.own_id = os.getenv("WECHAT_SELF_ID", "")
         self.outbox = Outbox(
             Path(os.getenv("BRIDGE_STATE_DIR", "./bridge_state")) / "bridge_cursor.db"
@@ -41,7 +50,7 @@ class Bridge:
         self.whitelist = {}
         self.etag = ""
         self.desktop_enabled = os.getenv("WECHAT_DESKTOP_ENABLED") == "true"
-        self.status = "waiting_qr_login" if self.desktop_enabled else "degraded"
+        self.status = "waiting_qr_login" if self.mode == "wechat4" else "degraded"
         self.detail = "等待授权只读数据源"
         self.last_message_at = None
         self.wake = asyncio.Event()
@@ -64,7 +73,7 @@ class Bridge:
             self.outbox.discard_disallowed(self.whitelist)
 
     async def sync(self):
-        if not self.source_path or not self.source_path.is_file():
+        if self.source is None:
             raise ValueError("授权只读数据源尚未就绪")
         channels = await asyncio.to_thread(self.source.channels)
         discovered = list(channels.values())
@@ -76,41 +85,72 @@ class Bridge:
             )
         return len(discovered)
 
+    def read_records(self, whitelist):
+        channels, batches = self.source.read(
+            whitelist, self.outbox.cursors(), int(time.time()) - 600
+        )
+        for key, (channel_id, rows, cursor) in batches.items():
+            if channel_id not in whitelist:
+                continue
+            records = []
+            channel = channels[channel_id]
+            for row in rows:
+                try:
+                    msg = parse(row, channel, self.own_id, key_hash(key))
+                    if self.mode == "wechat4":
+                        name = self.source.sender_name(
+                            channel_id,
+                            msg["sender_external_id"],
+                            msg["sender_name"],
+                            row["account_dir"],
+                        )
+                        msg["sender_name"] = name[:128]
+                    image = None
+                    if (
+                        msg["msg_type"] == "image"
+                        and whitelist[channel_id]["enable_image_vision"]
+                    ):
+                        image = (
+                            WECHAT_IMAGE + json.dumps(image_details(row))
+                            if self.mode == "wechat4"
+                            else row.get("image_path")
+                        )
+                except (ValueError, TypeError, OverflowError, OSError):
+                    logger.warning("Skipping a malformed source record")
+                    continue
+                records.append((msg, image))
+            self.outbox.add(key, cursor, records)
+
+    def watcher(self):
+        if self.mode == "wechat4":
+            return watch(
+                self.source_path, self.wake, recursive=True, locate=self.source.storage
+            )
+        return watch(self.source_path, self.wake)
+
     async def scan(self):
         if self.desktop_enabled:
             desktop_status = await asyncio.to_thread(desktop_health)
             if desktop_status:
                 self.status, self.detail = desktop_status
                 return
-        if not self.source_path or not self.source_path.is_file():
+        if self.source is None:
             self.status = "degraded"
             self.detail = "等待提供授权只读数据源"
             return
         try:
-            channels, batches = await asyncio.to_thread(
-                self.source.read,
-                self.whitelist,
-                self.outbox.cursors(),
-                int(time.time()) - 600,
+            await asyncio.to_thread(self.read_records, self.whitelist)
+            failed = getattr(self.source, "failed_shards", 0)
+            self.status, self.detail = (
+                ("degraded", f"{failed} 个消息分片暂不可读")
+                if failed
+                else (
+                    "online",
+                    "授权只读数据源正常",
+                )
             )
-            for key, (channel_id, rows, cursor) in batches.items():
-                records = []
-                channel = channels[channel_id]
-                for row in rows:
-                    try:
-                        msg = parse(row, channel, self.own_id, key_hash(key))
-                    except (ValueError, TypeError, OverflowError, OSError):
-                        logger.warning("Skipping a malformed source record")
-                        continue
-                    image = None
-                    if (
-                        msg["msg_type"] == "image"
-                        and self.whitelist[channel_id]["enable_image_vision"]
-                    ):
-                        image = row.get("image_path")
-                    records.append((msg, image))
-                self.outbox.add(key, cursor, records)
-            self.status, self.detail = "online", "授权只读数据源正常"
+        except SourceNotReady as exc:
+            self.status, self.detail = "waiting_qr_login", str(exc)
         except (SourceReadError, SourceSchemaError, sqlite3.Error, OSError) as exc:
             self.status, self.detail = (
                 "degraded",
@@ -118,22 +158,35 @@ class Bridge:
             )
 
     async def media(self, msg, candidate, queued_at):
-        if not self.image_root or not candidate:
+        if not isinstance(candidate, str) or not candidate:
             return True
         channel = self.whitelist.get(msg["external_channel_id"], {})
         if not channel.get("enable_image_vision"):
             return True
-        path = (self.image_root / candidate).resolve()
-        if not path.is_relative_to(self.image_root):
-            return True
-        mime, _ = mimetypes.guess_type(path)
-        if mime not in IMAGES:
-            return True
-        if not path.is_file():
-            return time.time() - queued_at >= 15
+        expired = time.time() - queued_at >= 15
         try:
-            if path.stat().st_size > MAX_IMAGE:
+            if candidate.startswith(WECHAT_IMAGE) and self.mode == "wechat4":
+                info = json.loads(candidate.removeprefix(WECHAT_IMAGE))
+                found = await asyncio.to_thread(
+                    wechat_image, self.source_path, info, msg["external_channel_id"]
+                )
+                if found is None and expired:
+                    found = await asyncio.to_thread(
+                        wechat_image,
+                        self.source_path,
+                        info,
+                        msg["external_channel_id"],
+                        thumbnails=True,
+                    )
+            elif self.image_root:
+                found = await asyncio.to_thread(
+                    read_image, self.image_root / candidate, self.image_root
+                )
+            else:
                 return True
+            if found is None:
+                return expired
+            name, mime, binary = found
             response = await self.request(
                 "POST",
                 "/internal/v1/ingest/media",
@@ -141,15 +194,15 @@ class Bridge:
                     "platform": PLATFORM,
                     "external_channel_id": msg["external_channel_id"],
                 },
-                files={"file": (path.name, path.read_bytes(), mime)},
+                files={"file": (name, binary, mime)},
             )
             msg["media"] = {"media_id": response.json()["media_id"], "mime_type": mime}
             self.outbox.update_payload(msg)
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code not in {403, 413, 415}:
                 raise
-        except OSError:
-            return time.time() - queued_at >= 15
+        except (OSError, ValueError, TypeError, KeyError):
+            return expired
         return True
 
     async def flush(self):
@@ -201,14 +254,12 @@ class Bridge:
             try:
                 if current >= retry_until:
                     await self.refresh_whitelist()
-                    if (
-                        current >= next_sync
-                        and self.source_path
-                        and self.source_path.is_file()
-                    ):
+                    if current >= next_sync and self.source is not None:
                         try:
                             await self.sync()
                             next_sync = current + 1800
+                        except SourceNotReady:
+                            next_sync = current + 5
                         except (SourceReadError, SourceSchemaError, ValueError) as exc:
                             logger.warning(
                                 "Channel index unavailable (%s)", type(exc).__name__
@@ -288,7 +339,7 @@ async def lifespan(app):
     ) as client:
         bridge = app.state.bridge = Bridge(client)
         worker = asyncio.create_task(bridge.run())
-        watcher = asyncio.create_task(watch(bridge.source_path, bridge.wake))
+        watcher = asyncio.create_task(bridge.watcher())
         try:
             yield
         finally:

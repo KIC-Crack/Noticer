@@ -16,6 +16,7 @@ from sqlalchemy import select
 from app.db.models import NotificationLog, NotificationRule
 from app.db.session import now, write_transaction
 from app.services.configuration import load_config
+from app.services.todos import short_ids
 
 
 class DeliveryError(Exception):
@@ -59,9 +60,12 @@ async def queue(
 async def queue_todo(db, rule, settings, todo, event, label, at, diff=None, hours=None):
     due = todo.due_at.astimezone(settings.tz).strftime("%m月%d日 %H:%M") if todo.due_at else "未指定"
     title = f"{label}：{todo.title}"
-    domain = settings.noticer_domain
-    web = f"https://{domain}/?todo={todo.id}" if domain and not domain.startswith(":") else None
-    markdown = f"**{label}**\n• {todo.title}\n• 截止：{due}\n• 编号：{todo.id}"
+    origin = settings.public_origin(
+        f"http://127.0.0.1:{settings.noticer_public_port or settings.noticer_local_port}"
+    )
+    web = f"{origin}/?todo={todo.id}"
+    short_id = (await short_ids(db, [todo.id]))[todo.id]
+    markdown = f"**{label}**\n• {todo.title}\n• 截止：{due}\n• 编号：{short_id}"
     if todo.primary_channel_name:
         markdown += f"\n• 来源：{todo.primary_channel_name}"
     if diff and "due_at" in diff:
@@ -90,7 +94,7 @@ async def queue_todo(db, rule, settings, todo, event, label, at, diff=None, hour
         at,
         {
             "todo_id": todo.id,
-            "short_id": todo.id[:8],
+            "short_id": short_id,
             "due_at": todo.due_at,
             "priority": todo.priority,
             "requires_manual_check": todo.requires_manual_check,
@@ -182,6 +186,8 @@ class Notifier:
                 {"X-Noticer-Timestamp": ts, "X-Noticer-Signature": sign(config.muse_webhook_secret, ts, body)}
             )
         timeout = self.settings.muse_webhook_timeout_sec
+        if muse and row.payload_json["severity"] != "high":
+            timeout = max(timeout, 45)
         async with asyncio.timeout(timeout):
             response = await self.http.post(str(target), content=body, headers=headers, timeout=timeout)
             response.raise_for_status()
@@ -196,6 +202,7 @@ class Notifier:
         async with self.sessions() as db, write_transaction(db):
             stored = await db.get(NotificationLog, row.id)
             stored.status, stored.last_error, stored.attempt_count = status, error, row.attempt_count
+            stored.payload_json = row.payload_json
             if status in {"sent", "fallback_sent"}:
                 stored.sent_at = now()
 
@@ -208,8 +215,19 @@ class Notifier:
                 name = outbox_name(row)
                 if (path / "sent" / name).is_file():
                     await self.persist(row, "sent")
-                elif (path / "failed" / name).is_file() and now() - row.created_at >= timedelta(minutes=5):
+                    return
+                if (path / "failed" / name).is_file() and now() - row.created_at >= timedelta(minutes=5):
                     raise DeliveryError("Muse 文件队列发送失败")
+                if now() - row.created_at >= timedelta(minutes=self.settings.muse_outbox_stale_minutes):
+                    failed = path / "failed" / name
+                    failed.parent.mkdir(parents=True, exist_ok=True)
+                    try:
+                        (path / "pending" / name).replace(failed)
+                    except FileNotFoundError:
+                        if (path / "sent" / name).is_file():
+                            await self.persist(row, "sent")
+                        return
+                    raise DeliveryError("Muse 文件队列消费超时")
                 return
             attempts = 3 if row.channel == "muse_ilink" else 1
             use_file = row.channel == "muse_ilink" and config.muse_push_mode == "outbox_file"
@@ -262,11 +280,50 @@ class Notifier:
                         ).limit(100)
                     )
                 ).all()
+                ids = await short_ids(
+                    db, (row.todo_id for row in rows if row.todo_id and row.status == "pending")
+                )
+            ordinary_webhooks = []
             for row in rows:
-                await self.dispatch(row, rule, config, test)
+                if row.status == "pending" and row.todo_id in ids:
+                    refresh_short_id(row, ids[row.todo_id])
+                if (
+                    row.channel == "muse_ilink"
+                    and row.status == "pending"
+                    and config.muse_push_mode != "outbox_file"
+                    and row.payload_json["severity"] != "high"
+                ):
+                    ordinary_webhooks.append(row)
+                else:
+                    await self.dispatch(row, rule, config, test)
+            for offset in range(0, len(ordinary_webhooks), 10):
+                await asyncio.gather(
+                    *(
+                        self.dispatch(row, rule, config, test)
+                        for row in ordinary_webhooks[offset : offset + 10]
+                    )
+                )
 
 
 def safe_error(exc):
     if isinstance(exc, httpx.HTTPStatusError):
         return f"HTTP {exc.response.status_code}"
     return str(exc) if isinstance(exc, DeliveryError) else type(exc).__name__
+
+
+def refresh_short_id(row, identifier):
+    payload = row.payload_json
+    data = payload.get("data", {})
+    old = data.get("short_id")
+    if not old:
+        return
+    prefix = "• 编号："
+    lines = payload["markdown_text"].split("\n")
+    for index, line in enumerate(lines):
+        # Existing queue entries used the full ID in the text but a prefix in data.
+        if line in {prefix + old, prefix + row.todo_id}:
+            lines[index] = prefix + identifier
+            break
+    markdown = "\n".join(lines)
+    if old != identifier or markdown != payload["markdown_text"]:
+        row.payload_json = {**payload, "data": {**data, "short_id": identifier}, "markdown_text": markdown}

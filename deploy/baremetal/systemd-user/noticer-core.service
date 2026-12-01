@@ -1,0 +1,14 @@
+[Unit]
+Description=Noticer Core
+After=network-online.target
+
+[Service]
+WorkingDirectory="@NOTICER_HOME@"
+ExecStart="@NOTICER_HOME@/bin/run-native.sh" core
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=25
+UMask=0077
+
+[Install]
+WantedBy=default.target

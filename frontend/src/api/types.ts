@@ -16,6 +16,12 @@ export interface Todo {
   updated_at: string; version: number; confidence: number; ai_reasoning: string | null
   requires_manual_check: boolean; manual_check_reason: string | null; action_url: string | null
   primary_channel_name: string; source_count: number; primary_platform: string
+  latest_excerpt?: string | null
+}
+export interface MessageLog {
+  id: string; channel_id: string; received_at: string; sender_name: string; msg_type: string
+  process_status: 'received' | 'filtered_out' | 'queued_batch' | 'processed' | 'failed'
+  filter_reason: string | null; excerpt: string
 }
 export interface Source {
   id: string; channel_name: string; sender_name: string; sent_at: string; excerpt_snapshot: string

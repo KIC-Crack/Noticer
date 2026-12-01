@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 set -euo pipefail
 arch=$(uname -m)
@@ -9,6 +8,11 @@ printf '架构 %s | 内存 %d MB | Swap %d MB | 可用磁盘 %d GB\n' "$arch" "$
 command -v docker >/dev/null
 docker compose version
 docker info --format 'Docker 引擎 {{.OSType}}/{{.Architecture}}'
+printf 'ptrace_scope %s\n' "$(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo unavailable)"
+if command -v tailscale >/dev/null; then
+  tailscale version
+fi
+docker network inspect bridge --format '{{range .IPAM.Config}}{{println .Gateway}}{{end}}'
 if [[ "$arch" != x86_64 ]]; then
   echo 'Core 支持 ARM64，微信桌面镜像默认使用 x86_64。'
 fi

@@ -1,0 +1,14 @@
+[Unit]
+Description=Noticer WeChat desktop and bridge
+After=network-online.target
+
+[Service]
+WorkingDirectory="@NOTICER_HOME@"
+ExecStart="@NOTICER_HOME@/bin/run-native.sh" wechat
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=25
+UMask=0077
+
+[Install]
+WantedBy=default.target

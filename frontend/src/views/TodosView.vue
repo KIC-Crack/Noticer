@@ -4,11 +4,11 @@ import {
   ArrowUpRight, CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert,
   ClipboardList, Inbox, Plus, Search,
 } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { api, message, query } from '../api/client'
-import type { Page, Todo, TodoDetail } from '../api/types'
+import type { Page, Todo } from '../api/types'
 import TodoDrawer from '../components/TodoDrawer.vue'
 import { dayString, displayDate, safeUrl, utcDate } from '../dates'
 import { useWorkspace } from '../stores/workspace'
@@ -28,10 +28,12 @@ const filter = ref<(typeof filters)[number]['key']>('active_total')
 const listStatus = ref('todo,in_progress')
 const search = ref('')
 const priority = ref('')
+const category = ref('')
+const categories = ref<string[]>([])
+const manualCheck = ref(false)
 const sort = ref('due_asc')
 const page = ref(1)
 const result = ref<Page<Todo>>({ items: [], total: 0, page: 1, page_size: 12 })
-const excerpts = ref<Record<string, string>>({})
 const error = ref('')
 const busy = ref(false)
 const action = ref('')
@@ -63,23 +65,25 @@ async function load() {
   try {
     const data = await api<Page<Todo>>('/todos' + query({
       status: inbox.value ? 'pending_confirm' : listStatus.value, q: search.value,
-      priority: priority.value, sort: sort.value, page: page.value, page_size: 12, ...dueFilters(),
+      priority: priority.value, category: category.value, requires_manual_check: manualCheck.value || undefined,
+      sort: sort.value, page: page.value, page_size: 12, ...dueFilters(),
     }))
     if (current !== generation) return
     if (!data.items.length && data.total && page.value > 1) { page.value--; return }
     result.value = data
-    if (inbox.value) {
-      void Promise.all(data.items.map(async row => {
-        const detail = await api<TodoDetail>('/todos/' + row.id).catch(() => null)
-        return [row.id, detail?.sources[0]?.excerpt_snapshot ?? '']
-      })).then(entries => { if (current === generation) excerpts.value = Object.fromEntries(entries) })
-    }
   } catch (e) { if (current === generation) error.value = message(e) }
   finally { if (current === generation) busy.value = false }
 }
 
-watch([search, priority, filter, sort, listStatus], () => { page.value = 1 })
-watch([search, priority, filter, sort, listStatus, page, inbox], (_, __, cleanup) => {
+async function loadCategories() {
+  if (inbox.value) return
+  try { categories.value = (await api<{ items: string[] }>('/todos/categories')).items }
+  catch (e) { store.notify(message(e)) }
+}
+onMounted(loadCategories)
+
+watch([search, priority, category, manualCheck, filter, sort, listStatus], () => { page.value = 1 })
+watch([search, priority, category, manualCheck, filter, sort, listStatus, page, inbox], (_, __, cleanup) => {
   const timer = setTimeout(load, 140)
   cleanup(() => clearTimeout(timer))
 }, { immediate: true })
@@ -102,7 +106,7 @@ async function close() {
 }
 async function saved() {
   await close()
-  await Promise.all([load(), store.refresh().catch(() => {})])
+  await Promise.all([load(), loadCategories(), store.refresh().catch(() => {})])
 }
 async function change(id: string, verb: string, label: string) {
   action.value = id
@@ -160,6 +164,10 @@ function deadline(todo: Todo) {
       <select v-if="!inbox" v-model="sort" aria-label="排序">
         <option value="due_asc">按截止时间</option><option value="priority_desc">按优先级</option><option value="updated_desc">最近更新</option>
       </select>
+      <select v-if="!inbox" v-model="category" aria-label="待办分类">
+        <option value="">所有分类</option><option v-for="item in categories" :key="item" :value="item">{{ item }}</option>
+      </select>
+      <label v-if="!inbox" class="check"><input v-model="manualCheck" type="checkbox" /> 仅看需手动核查</label>
     </div>
     <div v-if="error" class="error" role="alert">{{ error }} <button class="text-button" @click="load">重试</button></div>
     <div v-if="busy && !result.items.length" class="panel empty">正在加载…</div>
@@ -176,7 +184,7 @@ function deadline(todo: Todo) {
             <span v-else class="tag" :class="'tag-' + todo.priority">{{ priorityLabel[todo.priority] }}</span>
           </div>
           <p v-if="inbox && todo.ai_reasoning" class="todo-description">{{ todo.ai_reasoning }}</p>
-          <blockquote v-if="inbox && excerpts[todo.id]">{{ excerpts[todo.id] }}</blockquote>
+          <blockquote v-if="inbox && todo.latest_excerpt">{{ todo.latest_excerpt }}</blockquote>
           <p v-else-if="!inbox && todo.description" class="todo-description">{{ todo.description }}</p>
           <div class="todo-meta">
             <span><CalendarClock :size="15" /> {{ deadline(todo) }}</span>

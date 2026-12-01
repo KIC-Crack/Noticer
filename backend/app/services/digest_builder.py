@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from app.db.models import Todo
 from app.db.session import now
-from app.services.todos import ACTIVE, day_bounds, summary
+from app.services.todos import ACTIVE, day_bounds, short_ids, summary
 
 
 async def build_digest(db, tz, scope, include_inbox=True, at=None):
@@ -17,6 +17,7 @@ async def build_digest(db, tz, scope, include_inbox=True, at=None):
             select(Todo).where(Todo.status.in_(ACTIVE)).order_by(Todo.due_at.asc().nulls_last()).limit(200)
         )
     ).all()
+    ids = await short_ids(db, (todo.id for todo in rows))
     for todo in rows:
         due = todo.due_at
         if due and due < at:
@@ -30,7 +31,7 @@ async def build_digest(db, tz, scope, include_inbox=True, at=None):
         else:
             continue
         label = due.astimezone(tz).strftime("%m月%d日 %H:%M") if due else "无截止时间"
-        groups[group].append(f"• {todo.title} · {label} · `{todo.id}`")
+        groups[group].append(f"• {todo.title} · {label} · `{ids[todo.id]}`")
     parts = []
     for group in ("🔴 已逾期", "🟠 今日截止", "🔵 未来 7 天", "其他待办"):
         if groups[group]:

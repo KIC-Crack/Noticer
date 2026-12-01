@@ -13,7 +13,7 @@
 	@blocked path /internal /internal/* /api/v1/agent /api/v1/agent/* /docs /docs/* /redoc /redoc/* /openapi.json
 	respond @blocked "Forbidden" 403
 
-	reverse_proxy noticer-core:8000 {
+	reverse_proxy noticer-core:8080 {
 		header_up X-Real-IP {remote_host}
 	}
 }
